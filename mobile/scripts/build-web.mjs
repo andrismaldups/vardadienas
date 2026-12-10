@@ -22,6 +22,16 @@ html = html.replace('<link rel="manifest" href="manifest.json">', '');
 // Dormant legacy design is not selectable; its missing image must not be requested at startup.
 html = html.replace('<img class="lavender-top-art" src="assets/lavanda_augsa.png" alt="" aria-hidden="true" decoding="async">', '');
 html = html.replace('width=device-width,initial-scale=1', 'width=device-width,initial-scale=1,viewport-fit=cover');
+// Paint the theme edge to edge while keeping page controls inside the safe area.
+html = html.replace('</head>', `<style>
+  html {
+    scroll-padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  }
+  body > .wrap {
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+</style></head>`);
 if (!html.includes('<meta charset="utf-8">')) throw Error('Native startup insertion point missing');
 const csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
 html = html.replace('<meta charset="utf-8">', `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><script src="native-preview.js"></script><script src="native-identity.js"></script><script src="native-storage.js"></script><script src="native-backup.js"></script><script src="native-push.js"></script>`);
