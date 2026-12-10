@@ -31,6 +31,13 @@ html = html.replace('</head>', `<style>
     padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
+  #settingsView :is(label, button, input, select) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  #settingsView .settings-back-bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 </style></head>`);
 if (!html.includes('<meta charset="utf-8">')) throw Error('Native startup insertion point missing');
 const csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
