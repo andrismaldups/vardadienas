@@ -63,7 +63,8 @@ export function createStorage({initial,save,onState=()=>{}}) {
     const next={...values};if(value===null)delete next[key];else next[key]=String(value);
     // Journal replay may temporarily mix old/new values; each field must still be valid.
     encodeSnapshot(next);values=next;
-    if(!batch){notify('saving');queueMicrotask(()=>{void flush().catch(()=>{});});}
+    // Ordinary edits save in the background. Show the blocking UI if saving fails.
+    if(!batch)queueMicrotask(()=>{void flush().catch(()=>{});});
   }
   async function flush() {
     if(fatal) throw Error('Datu krātuve jāpārbauda no jauna. Aizver un atver lietotni.');
