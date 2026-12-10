@@ -45,7 +45,7 @@ public class InstallationIdentityPlugin: CAPPlugin, CAPBridgedPlugin {
         value.installationId.range(of: "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$", options: .regularExpression) != nil &&
         value.token.range(of: "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$", options: .regularExpression) != nil
     }
-    private func load() throws -> IdentityEnvelope? {
+    private func loadStoredIdentity() throws -> IdentityEnvelope? {
         var attributes = try query()
         attributes[kSecReturnData as String] = true
         attributes[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -82,7 +82,7 @@ public class InstallationIdentityPlugin: CAPPlugin, CAPBridgedPlugin {
         return value
     }
     private func stage(installation: String, bundle: String, environment: String) throws -> PendingRecovery {
-        let old = try load()
+        let old = try loadStoredIdentity()
         if let old = old {
             guard old.credential.installationId == installation, old.credential.bundleId == bundle,
                   old.credential.environment == environment else { throw IdentityFailure.conflict }
@@ -117,7 +117,7 @@ public class InstallationIdentityPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func deletionState(_ call: CAPPluginCall) {
         Self.work.async {
             do {
-                let credential = try self.load()
+                let credential = try self.loadStoredIdentity()
                 let pending = try self.pending()
                 call.resolve(["blocked": credential != nil || pending != nil || UserDefaults.standard.string(forKey: "vardadienas_appattest_enrollment_key_v1") != nil])
             } catch { self.reject(call, error) }
@@ -164,7 +164,7 @@ public class InstallationIdentityPlugin: CAPPlugin, CAPBridgedPlugin {
                 // and a lost native callback can complete idempotently after app restart.
                 guard let value = try self.pending(), value.credential.installationId == installation,
                       value.recoveryId == recoveryId, value.candidateHash == candidateHash else { throw IdentityFailure.recovery }
-                let old = try self.load()
+                let old = try self.loadStoredIdentity()
                 if let old = old {
                     guard old.credential.installationId == installation, old.credential.bundleId == value.credential.bundleId,
                           old.credential.environment == value.credential.environment else { throw IdentityFailure.conflict }
@@ -179,7 +179,7 @@ public class InstallationIdentityPlugin: CAPPlugin, CAPBridgedPlugin {
                     q[kSecValueData as String] = data
                     guard SecItemAdd(q as CFDictionary, nil) == errSecSuccess else { throw IdentityFailure.unavailable }
                 }
-                guard try self.load()?.credential == value.credential else { throw IdentityFailure.recovery }
+                guard try self.loadStoredIdentity()?.credential == value.credential else { throw IdentityFailure.recovery }
                 call.resolve(["stored": true])
             } catch { self.reject(call, error) }
         }
@@ -197,7 +197,7 @@ public class InstallationIdentityPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func read(_ call: CAPPluginCall) {
         Self.work.async {
             do {
-                guard let value = try self.load() else { call.resolve(["record": NSNull()]); return }
+                guard let value = try self.loadStoredIdentity() else { call.resolve(["record": NSNull()]); return }
                 let data = try JSONEncoder().encode(value.credential)
                 guard let text = String(data: data, encoding: .utf8) else { throw IdentityFailure.invalid }
                 call.resolve(["record": text])
@@ -216,7 +216,7 @@ public class InstallationIdentityPlugin: CAPPlugin, CAPBridgedPlugin {
                       let credential = try? JSONDecoder().decode(InstallationCredential.self, from: data),
                       self.valid(credential) else { throw IdentityFailure.invalid }
                 guard try self.pending() == nil else { throw IdentityFailure.recovery }
-                if let old = try self.load() {
+                if let old = try self.loadStoredIdentity() {
                     guard old.credential == credential else { throw IdentityFailure.conflict }
                     call.resolve(["stored": true]); return
                 }
@@ -228,7 +228,7 @@ public class InstallationIdentityPlugin: CAPPlugin, CAPBridgedPlugin {
                 attributes[kSecValueData as String] = try JSONEncoder().encode(envelope)
                 let status = SecItemAdd(attributes as CFDictionary, nil)
                 guard status == errSecSuccess else { throw IdentityFailure.unavailable }
-                guard try self.load()?.credential == credential else { throw IdentityFailure.recovery }
+                guard try self.loadStoredIdentity()?.credential == credential else { throw IdentityFailure.recovery }
                 call.resolve(["stored": true])
             } catch { self.reject(call, error) }
         }
