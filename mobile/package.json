@@ -26,5 +26,10 @@
   "devDependencies": {
     "@capacitor/cli": "8.6.2",
     "esbuild": "0.28.2"
+  },
+  "overrides": {
+    "@capacitor/cli": {
+      "tar": "8.1.7"
+    }
   }
 }
